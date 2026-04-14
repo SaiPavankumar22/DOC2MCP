@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doc2MCP - Documentation to MCP Server Converter</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-top: 50px;
+        }
+        .main-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 25px;
+        }
+        .card-header h2 {
+            margin: 0;
+            font-weight: 300;
+        }
+        .card-body {
+            padding: 35px;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #333;
+        }
+        .btn-generate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 40px;
+            font-size: 18px;
+            font-weight: 500;
+        }
+        .btn-generate:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-generate:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result-card {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-processing {
+            background: #ffc107;
+            animation: pulse 1.5s infinite;
+        }
+        .status-completed {
+            background: #28a745;
+        }
+        .status-failed {
+            background: #dc3545;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .stat-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .stat-number {
+            font-size: 36px;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .progress-section {
+            display: none;
+        }
+        .progress {
+            height: 25px;
+            border-radius: 15px;
+        }
+        .progress-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container main-container">
+        <div class="card">
+            <div class="card-header text-center">
+                <h2>Doc2MCP</h2>
+                <p class="mb-0 mt-2 opacity-75">Convert Documentation Websites into MCP Servers</p>
+            </div>
+            <div class="card-body">
+                <form id="processForm">
+                    <div class="mb-4">
+                        <label for="url" class="form-label">Documentation URL</label>
+                        <input type="url" class="form-control form-control-lg" id="url" 
+                               placeholder="https://docs.example.com/api" required>
+                        <div class="form-text">Enter the URL of the documentation website you want to convert</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="depth" class="form-label">Crawl Depth</label>
+                            <input type="number" class="form-control" id="depth" 
+                                   value="2" min="1" max="5" required>
+                            <div class="form-text">How deep to crawl (1-5)</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="maxPages" class="form-label">Max Pages</label>
+                            <input type="number" class="form-control" id="maxPages" 
+                                   value="20" min="1" max="100" required>
+                            <div class="form-text">Maximum pages to scrape</div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-generate" id="generateBtn">
+                            Generate MCP Server
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="progress-section mt-4" id="progressSection">
+                    <div class="d-flex align-items-center mb-2">
+                        <span class="status-indicator status-processing" id="statusIndicator"></span>
+                        <span id="statusText" class="fw-medium">Initializing...</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar" role="progressbar" id="progressBar" 
+                             style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="result-card" id="resultCard">
+                    <hr>
+                    <h4 class="mb-3">Results</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="stat-box">
+                                <div class="stat-number" id="pagesCount">0</div>
+                                <div class="stat-label">Pages Scraped</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="stat-box">
+                                <div class="stat-number" id="apisCount">0</div>
+                                <div class="stat-label">APIs Extracted</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5>Download Files</h5>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary" id="downloadJson">
+                                Download JSON
+                            </button>
+                            <button class="btn btn-primary" id="downloadZip">
+                                Download MCP Server (ZIP)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-danger mt-3" id="errorAlert" style="display: none;"></div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4 text-white">
+            <small>Built with FastAPI, Playwright, and FastMCP</small>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentSessionId = null;
+        let pollInterval = null;
+        
+        const form = document.getElementById('processForm');
+        const generateBtn = document.getElementById('generateBtn');
+        const progressSection = document.getElementById('progressSection');
+        const resultCard = document.getElementById('resultCard');
+        const errorAlert = document.getElementById('errorAlert');
+        
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            errorAlert.style.display = 'none';
+            resultCard.style.display = 'none';
+            progressSection.style.display = 'block';
+            generateBtn.disabled = true;
+            
+            const url = document.getElementById('url').value;
+            const depth = parseInt(document.getElementById('depth').value);
+            const maxPages = parseInt(document.getElementById('maxPages').value);
+            
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url, depth, max_pages: maxPages })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to start processing');
+                }
+                
+                const data = await response.json();
+                currentSessionId = data.download_links.json.split('/')[2];
+                
+                startPolling();
+                
+            } catch (error) {
+                showError(error.message);
+                generateBtn.disabled = false;
+                progressSection.style.display = 'none';
+            }
+        });
+        
+        function startPolling() {
+            updateStatus('Processing...', 10);
+            
+            pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/status/${currentSessionId}`);
+                    const status = await response.json();
+                    
+                    updateProgress(status);
+                    
+                    if (status.status === 'completed') {
+                        clearInterval(pollInterval);
+                        showResults(status);
+                    } else if (status.status === 'failed') {
+                        clearInterval(pollInterval);
+                        showError(status.error || 'Processing failed');
+                        generateBtn.disabled = false;
+                    }
+                    
+                } catch (error) {
+                    console.error('Polling error:', error);
+                }
+            }, 2000);
+        }
+        
+        function updateProgress(status) {
+            const progressBar = document.getElementById('progressBar');
+            const statusText = document.getElementById('statusText');
+            const statusIndicator = document.getElementById('statusIndicator');
+            
+            let progress = 0;
+            let message = status.progress;
+            
+            switch (status.status) {
+                case 'scraping':
+                    progress = 25;
+                    statusIndicator.className = 'status-indicator status-processing';
+                    break;
+                case 'parsing':
+                    progress = 50;
+                    statusIndicator.className = 'status-indicator status-processing';
+                    break;
+                case 'extracting':
+                    progress = 75;
+                    statusIndicator.className = 'status-indicator status-processing';
+                    break;
+                case 'completed':
+                    progress = 100;
+                    statusIndicator.className = 'status-indicator status-completed';
+                    message = 'Completed!';
+                    break;
+                case 'failed':
+                    statusIndicator.className = 'status-indicator status-failed';
+                    break;
+            }
+            
+            progressBar.style.width = `${progress}%`;
+            statusText.textContent = message;
+        }
+        
+        function updateStatus(message, progress) {
+            document.getElementById('statusText').textContent = message;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+        }
+        
+        function showResults(status) {
+            progressSection.style.display = 'none';
+            resultCard.style.display = 'block';
+            
+            document.getElementById('pagesCount').textContent = status.pages_scraped || 0;
+            document.getElementById('apisCount').textContent = status.apis_extracted || 0;
+            
+            generateBtn.disabled = false;
+        }
+        
+        function showError(message) {
+            errorAlert.textContent = message;
+            errorAlert.style.display = 'block';
+        }
+        
+        document.getElementById('downloadJson').addEventListener('click', () => {
+            if (currentSessionId) {
+                window.location.href = `/download/${currentSessionId}/json`;
+            }
+        });
+        
+        document.getElementById('downloadZip').addEventListener('click', () => {
+            if (currentSessionId) {
+                window.location.href = `/download/${currentSessionId}/zip`;
+            }
+        });
+    </script>
+</body>
+</html>

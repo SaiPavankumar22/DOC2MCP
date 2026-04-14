@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentation Scraper Interface</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .result-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        #result-content {
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 14px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #eee;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #f5c6cb;
+        }
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #c3e6cb;
+        }
+        .buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Documentation Scraper</h1>
+        <p>Enter a software name to automatically scrape its documentation from the internet and official websites.</p>
+        
+        <div class="input-group">
+            <label for="software-name">Software Name:</label>
+            <input type="text" id="software-name" placeholder="Enter software name (e.g., python, react, docker)" />
+        </div>
+        
+        <div class="buttons">
+            <button id="scrape-btn">Scrape Documentation</button>
+            <button id="summary-btn">Get Summary</button>
+        </div>
+        
+        <div id="loading" class="loading">Scraping documentation... Please wait.</div>
+        <div id="error-message" class="error"></div>
+        <div id="success-message" class="success"></div>
+        
+        <div class="result-section">
+            <h3>Results:</h3>
+            <div id="result-content">Enter a software name and click one of the buttons above to see results.</div>
+        </div>
+    </div>
+
+    <script>
+        const softwareNameInput = document.getElementById('software-name');
+        const scrapeBtn = document.getElementById('scrape-btn');
+        const summaryBtn = document.getElementById('summary-btn');
+        const loadingDiv = document.getElementById('loading');
+        const errorDiv = document.getElementById('error-message');
+        const successDiv = document.getElementById('success-message');
+        const resultDiv = document.getElementById('result-content');
+        
+        // Base URL for the API (adjust if your server runs on different host/port)
+        const API_BASE_URL = 'http://localhost:8000';
+        
+        // Disable buttons when input is empty
+        function toggleButtons() {
+            const isEmpty = softwareNameInput.value.trim() === '';
+            scrapeBtn.disabled = isEmpty;
+            summaryBtn.disabled = isEmpty;
+        }
+        
+        // Show loading state
+        function showLoading() {
+            loadingDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            resultDiv.textContent = 'Scraping in progress...';
+        }
+        
+        // Hide loading state
+        function hideLoading() {
+            loadingDiv.style.display = 'none';
+        }
+        
+        // Show error message
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            successDiv.style.display = 'none';
+        }
+        
+        // Show success message
+        function showSuccess(message) {
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+        }
+        
+        // Display results
+        function displayResult(data) {
+            // Format JSON nicely
+            resultDiv.textContent = JSON.stringify(data, null, 2);
+        }
+        
+        // Handle scrape button click
+        scrapeBtn.addEventListener('click', async () => {
+            const softwareName = softwareNameInput.value.trim();
+            if (!softwareName) return;
+            
+            showLoading();
+            showSuccess(`Scraping documentation for "${softwareName}"...`);
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/scrape`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        software_name: softwareName,
+                        max_pages: 10
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to scrape documentation');
+                }
+                
+                hideLoading();
+                showSuccess(`Successfully scraped documentation for "${softwareName}"`);
+                displayResult(data);
+            } catch (error) {
+                hideLoading();
+                showError(error.message);
+                resultDiv.textContent = 'An error occurred while scraping documentation.';
+                console.error('Error:', error);
+            }
+        });
+        
+        // Handle summary button click
+        summaryBtn.addEventListener('click', async () => {
+            const softwareName = softwareNameInput.value.trim();
+            if (!softwareName) return;
+            
+            showLoading();
+            showSuccess(`Getting documentation summary for "${softwareName}"...`);
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/summary`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        software_name: softwareName,
+                        max_pages: 5
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to get documentation summary');
+                }
+                
+                hideLoading();
+                showSuccess(`Successfully retrieved documentation summary for "${softwareName}"`);
+                displayResult(data);
+            } catch (error) {
+                hideLoading();
+                showError(error.message);
+                resultDiv.textContent = 'An error occurred while getting documentation summary.';
+                console.error('Error:', error);
+            }
+        });
+        
+        // Initialize
+        softwareNameInput.addEventListener('input', toggleButtons);
+        toggleButtons(); // Set initial state
+        
+        // Focus on input when page loads
+        softwareNameInput.focus();
+    </script>
+</body>
+</html>

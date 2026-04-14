@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doc2MCP — Intelligent MCP Server Generator</title>
+  <meta name="description" content="Transform any documentation website into a production-ready Model Context Protocol (MCP) server using LLMs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────────────────────────────── -->
+<nav class="navbar navbar-dark px-4 py-3">
+  <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+    <span class="brand-icon"><i class="bi bi-plugin"></i></span>
+    <span class="brand-text">Doc<span class="accent">2</span>MCP</span>
+  </a>
+  <span class="badge pill-badge">Beta</span>
+</nav>
+
+<!-- ── HERO ──────────────────────────────────────────────────────────────── -->
+<section class="hero-section text-center py-5">
+  <div class="container">
+    <div class="hero-glow"></div>
+    <h1 class="hero-title">Turn Any Docs Into an <span class="gradient-text">Intelligent MCP Server</span></h1>
+    <p class="hero-subtitle mx-auto">
+      Paste a documentation URL — Doc2MCP scrapes, uses an <strong>LLM</strong> to extract
+      tools &amp; APIs, builds a RAG search index, and generates a <strong>production-ready
+      FastMCP server</strong> with real auth, retries, and structured responses.
+    </p>
+
+    <!-- ── FORM CARD ─────────────────────────────────────────────────────── -->
+    <div class="form-card mx-auto mt-4">
+      <div class="mb-3">
+        <label for="urlInput" class="form-label label-text">Documentation URL</label>
+        <div class="input-group input-group-lg url-group">
+          <span class="input-group-text url-prefix"><i class="bi bi-globe2"></i></span>
+          <input
+            type="url"
+            id="urlInput"
+            class="form-control url-input"
+            placeholder="https://docs.example.com"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6">
+          <label for="depthInput" class="form-label label-text">Crawl Depth</label>
+          <div class="input-group">
+            <span class="input-group-text opt-prefix"><i class="bi bi-layers"></i></span>
+            <input type="number" id="depthInput" class="form-control opt-input" value="2" min="1" max="5" />
+          </div>
+          <div class="form-text hint-text">Max link hops (1–5)</div>
+        </div>
+        <div class="col-6">
+          <label for="maxPagesInput" class="form-label label-text">Max Pages</label>
+          <div class="input-group">
+            <span class="input-group-text opt-prefix"><i class="bi bi-files"></i></span>
+            <input type="number" id="maxPagesInput" class="form-control opt-input" value="20" min="1" max="100" />
+          </div>
+          <div class="form-text hint-text">Hard cap (1–100)</div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6">
+          <label for="authType" class="form-label label-text">Auth Detection</label>
+          <select id="authType" class="form-select opt-input">
+            <option value="auto" selected>Auto-detect</option>
+            <option value="bearer">Bearer Token</option>
+            <option value="api_key">API Key</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+        <div class="col-6 d-flex align-items-end">
+          <div class="form-check form-switch ms-1 pb-1">
+            <input class="form-check-input" type="checkbox" id="strictMode" />
+            <label class="form-check-label label-text" for="strictMode">Strict Mode</label>
+            <div class="form-text hint-text">HTTP endpoints only</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="generateBtn" class="btn btn-generate w-100" onclick="startProcessing()">
+        <i class="bi bi-lightning-charge-fill me-2"></i>Generate Intelligent MCP Server
+      </button>
+    </div><!-- /form-card -->
+  </div>
+</section>
+
+<!-- ── PROGRESS ───────────────────────────────────────────────────────────── -->
+<section id="progressSection" class="d-none py-4">
+  <div class="container">
+    <div class="progress-card mx-auto">
+      <h5 class="progress-title mb-4"><i class="bi bi-cpu-fill me-2 accent-icon"></i>Processing…</h5>
+      <div class="steps-list">
+        <div class="step-item" id="step-scraping">
+          <span class="step-icon"><i class="bi bi-spider"></i></span>
+          <span class="step-label">Scraping pages</span>
+          <span class="step-status ms-auto"></span>
+        </div>
+        <div class="step-item" id="step-parsing">
+          <span class="step-icon"><i class="bi bi-file-earmark-code"></i></span>
+          <span class="step-label">Parsing HTML → Markdown</span>
+          <span class="step-status ms-auto"></span>
+        </div>
+        <div class="step-item" id="step-extracting">
+          <span class="step-icon"><i class="bi bi-stars"></i></span>
+          <span class="step-label">LLM tool extraction</span>
+          <span class="step-status ms-auto"></span>
+        </div>
+        <div class="step-item" id="step-rag">
+          <span class="step-icon"><i class="bi bi-search"></i></span>
+          <span class="step-label">Building RAG search index</span>
+          <span class="step-status ms-auto"></span>
+        </div>
+        <div class="step-item" id="step-generating">
+          <span class="step-icon"><i class="bi bi-plugin"></i></span>
+          <span class="step-label">Generating MCP server project</span>
+          <span class="step-status ms-auto"></span>
+        </div>
+      </div>
+      <div class="mt-4">
+        <div class="progress prog-bar-track">
+          <div id="mainProgress" class="progress-bar prog-bar-fill" role="progressbar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── RESULTS ────────────────────────────────────────────────────────────── -->
+<section id="resultsSection" class="d-none py-4 pb-5">
+  <div class="container">
+    <div class="results-card mx-auto">
+      <div class="results-header mb-4">
+        <span class="success-badge"><i class="bi bi-check-circle-fill me-2"></i>Done!</span>
+        <h4 class="results-title mt-2 mb-0">Your Intelligent MCP Server is Ready</h4>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value" id="pagesCount">—</div>
+            <div class="stat-label"><i class="bi bi-files me-1"></i>Pages Scraped</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value" id="apisCount">—</div>
+            <div class="stat-label"><i class="bi bi-diagram-3 me-1"></i>Tools Generated</div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value stat-sm" id="baseUrlDisplay">—</div>
+            <div class="stat-label"><i class="bi bi-link-45deg me-1"></i>Base URL</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value stat-sm" id="authDisplay">—</div>
+            <div class="stat-label"><i class="bi bi-shield-lock me-1"></i>Auth</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-grid gap-3">
+        <a id="downloadJson" href="#" class="btn btn-download-json" target="_blank">
+          <i class="bi bi-filetype-json me-2"></i>Download Structured JSON
+        </a>
+        <a id="downloadZip" href="#" class="btn btn-download-zip" target="_blank">
+          <i class="bi bi-file-zip-fill me-2"></i>Download MCP Server Project (ZIP)
+        </a>
+      </div>
+
+      <p class="hint-text mt-3 mb-0 text-center">
+        ZIP includes <code>server.py</code>, <code>config.py</code>, <code>utils.py</code>,
+        <code>tools/</code> folder, <code>.env.example</code>, and <code>README.md</code>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ── ERROR ──────────────────────────────────────────────────────────────── -->
+<section id="errorSection" class="d-none py-4">
+  <div class="container">
+    <div class="error-card mx-auto">
+      <div class="d-flex align-items-start gap-3">
+        <i class="bi bi-exclamation-triangle-fill error-icon mt-1"></i>
+        <div>
+          <h5 class="error-title mb-1">Something went wrong</h5>
+          <p id="errorMessage" class="error-message mb-0">Unknown error.</p>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-retry mt-3" onclick="resetUI()">
+        <i class="bi bi-arrow-counterclockwise me-1"></i>Try Again
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ───────────────────────────────────────────────────────────── -->
+<section class="features-section py-5">
+  <div class="container">
+    <h2 class="features-heading text-center mb-5">How It Works</h2>
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-2 col-sm-6">
+        <div class="feature-card text-center">
+          <div class="feature-icon-wrap mb-3"><i class="bi bi-spider"></i></div>
+          <h6 class="feature-title">1. Scrape</h6>
+          <p class="feature-desc">Firecrawl headlessly crawls all internal pages to your chosen depth.</p>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-6">
+        <div class="feature-card text-center">
+          <div class="feature-icon-wrap mb-3"><i class="bi bi-file-earmark-text"></i></div>
+          <h6 class="feature-title">2. Parse</h6>
+          <p class="feature-desc">Clean markdown is extracted from each page for LLM processing.</p>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-6">
+        <div class="feature-card text-center">
+          <div class="feature-icon-wrap mb-3"><i class="bi bi-stars"></i></div>
+          <h6 class="feature-title">3. LLM Extract</h6>
+          <p class="feature-desc">Nebius LLM extracts typed tools, endpoints, auth, and base URLs — in parallel.</p>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-6">
+        <div class="feature-card text-center">
+          <div class="feature-icon-wrap mb-3"><i class="bi bi-search"></i></div>
+          <h6 class="feature-title">4. RAG Index</h6>
+          <p class="feature-desc">FAISS vector index powers a <code>search_docs</code> tool over all documentation.</p>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-6">
+        <div class="feature-card text-center">
+          <div class="feature-icon-wrap mb-3"><i class="bi bi-plugin"></i></div>
+          <h6 class="feature-title">5. Generate</h6>
+          <p class="feature-desc">A full MCP project — <code>server.py</code>, <code>config.py</code>, <code>utils.py</code>, tools folder, README.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────────── -->
+<footer class="footer py-4 text-center">
+  <p class="mb-0">Built with <i class="bi bi-heart-fill" style="color:#f472b6;"></i> using FastAPI, Firecrawl, Nebius LLM &amp; FastMCP</p>
+</footer>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const STEPS = ["scraping", "parsing", "extracting", "rag", "generating"];
+const STEP_DURATION_MS = 1500; // Longer — LLM extraction takes time
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function show(id)  { document.getElementById(id).classList.remove("d-none"); }
+function hide(id)  { document.getElementById(id).classList.add("d-none"); }
+
+function setProgress(pct) {
+  document.getElementById("mainProgress").style.width = pct + "%";
+}
+
+function markStep(stepId, state) {
+  const el = document.getElementById(`step-${stepId}`);
+  if (!el) return;
+  el.classList.remove("step-active", "step-done", "step-pending");
+  el.classList.add(`step-${state}`);
+  const statusEl = el.querySelector(".step-status");
+  if (state === "active") statusEl.innerHTML = '<span class="spinner-border spinner-border-sm text-accent"></span>';
+  else if (state === "done") statusEl.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i>';
+  else statusEl.innerHTML = '';
+}
+
+function resetSteps() {
+  STEPS.forEach(s => markStep(s, "pending"));
+  setProgress(0);
+}
+
+// ─── UI Reset ─────────────────────────────────────────────────────────────────
+function resetUI() {
+  hide("progressSection");
+  hide("resultsSection");
+  hide("errorSection");
+  resetSteps();
+  document.getElementById("generateBtn").disabled = false;
+}
+
+// ─── Main Processing ──────────────────────────────────────────────────────────
+async function startProcessing() {
+  const url = document.getElementById("urlInput").value.trim();
+  const depth = parseInt(document.getElementById("depthInput").value) || 2;
+  const maxPages = parseInt(document.getElementById("maxPagesInput").value) || 20;
+
+  if (!url) {
+    document.getElementById("urlInput").focus();
+    document.getElementById("urlInput").classList.add("is-invalid");
+    setTimeout(() => document.getElementById("urlInput").classList.remove("is-invalid"), 2000);
+    return;
+  }
+
+  // Prepare UI
+  document.getElementById("generateBtn").disabled = true;
+  hide("resultsSection");
+  hide("errorSection");
+  show("progressSection");
+  resetSteps();
+
+  // Animate steps while waiting for real response
+  let stepIdx = 0;
+  markStep(STEPS[0], "active");
+  setProgress(5);
+
+  const stepInterval = setInterval(() => {
+    if (stepIdx < STEPS.length - 1) {
+      markStep(STEPS[stepIdx], "done");
+      stepIdx++;
+      markStep(STEPS[stepIdx], "active");
+      setProgress(Math.round((stepIdx / STEPS.length) * 85) + 5);
+    }
+  }, STEP_DURATION_MS);
+
+  try {
+    const resp = await fetch("/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url,
+        depth,
+        max_pages: maxPages,
+        auth_type: document.getElementById("authType").value,
+        strict_mode: document.getElementById("strictMode").checked,
+      }),
+    });
+
+    clearInterval(stepInterval);
+
+    if (!resp.ok) {
+      let errMsg = "Server error.";
+      try {
+        const errData = await resp.json();
+        errMsg = errData.detail || errMsg;
+      } catch (_) {}
+      throw new Error(errMsg);
+    }
+
+    const data = await resp.json();
+
+    // Finish all steps
+    STEPS.forEach(s => markStep(s, "done"));
+    setProgress(100);
+
+    // Populate results
+    document.getElementById("pagesCount").textContent = data.pages_scraped;
+    document.getElementById("apisCount").textContent = data.apis_extracted;
+    document.getElementById("baseUrlDisplay").textContent = data.base_url || "—";
+    document.getElementById("authDisplay").textContent = data.auth_type || "none";
+    document.getElementById("downloadJson").href = data.download_links.json_file;
+    document.getElementById("downloadZip").href = data.download_links.mcp_server;
+
+    setTimeout(() => {
+      hide("progressSection");
+      show("resultsSection");
+      document.getElementById("generateBtn").disabled = false;
+    }, 600);
+
+  } catch (err) {
+    clearInterval(stepInterval);
+    hide("progressSection");
+    document.getElementById("errorMessage").textContent = err.message || String(err);
+    show("errorSection");
+    document.getElementById("generateBtn").disabled = false;
+  }
+}
+
+// Allow Enter key in URL input
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("urlInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") startProcessing();
+  });
+});
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

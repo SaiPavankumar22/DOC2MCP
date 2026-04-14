@@ -1,0 +1,115 @@
+[
+  {
+    "name": "bar",
+    "endpoint": null,
+    "method": null,
+    "description": "Pre-commit reviews from the command line. Works with Claude Code, Cursor,",
+    "parameters": {
+      "press `\u2318K`\non Mac or `Ctrl+K` on Windows/Linux": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "mode",
+    "endpoint": null,
+    "method": null,
+    "description": "l and either apply quick fixes or send complex issues to your AI coding agent.",
+    "parameters": {
+      "default": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "needs",
+    "endpoint": null,
+    "method": null,
+    "description": "t for your AI agent",
+    "parameters": {
+      "run it in the background": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "On",
+    "endpoint": null,
+    "method": null,
+    "description": "eam standards enforcement**: Applies your documented coding guidelines automatically",
+    "parameters": {
+      "Pay-as-you-Go": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "options",
+    "endpoint": null,
+    "method": null,
+    "description": "Allows unrestricted access to CodeRabbit CLI",
+    "parameters": {
+      "one-time & monthly subscription": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "concerns",
+    "endpoint": null,
+    "method": null,
+    "description": "Configure path filters for common project structures",
+    "parameters": {
+      "mobile": "string",
+      "web": "string",
+      "backend": "string",
+      "etc.": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "number",
+    "endpoint": null,
+    "method": null,
+    "description": "Inclusive upper bound for the event timestamp, in ISO 8601 format. Must be on or after `date_from`.",
+    "parameters": {
+      "1-based": "string"
+    },
+    "example": "{\n  \"data\": [\n    {\n      \"id\": \"<string>\",\n      \"action\": \"<string>\",\n      \"actionLabel\": \"<string>\",\n      \"resourceType\": \"<string>\",\n      \"resourceTypeLabel\": \"<string>\",\n      \"resourceSummary\": \"<string>\",\n      \"actor\": {\n        \"name\": \"<string>\",\n        \"subtitle\": \"<string>\",\n        \"isBot\": true,\n        \"avatarUrl\": \"<string>\"\n      },\n      \"metadata\": {},\n      \"ipAddress\": \"<string>\",\n      \"createdAt\": \"2023-11-07T05:31:56Z\",\n      \"relativeTime\": \"<string>\"\n    }\n  ],\n  \"pagination\": {\n    \"page\": 123,\n    \"page_size\": 123,\n    \"total_count\": 123,\n    \"total_pages\": 123,\n    \"has_next_page\": true,\n    \"has_previous_page\": true\n  },\n  \"filter_options\": {\n    \"actions\": [\n      {\n        \"value\": \"<string>\",\n        \"label\": \"<string>\",\n        \"count\": 123\n      }\n    ],\n    \"resource_types\": [\n      {\n        \"value\": \"<string>\",\n        \"label\": \"<string>\",\n        \"count\": 123\n      }\n    ]\n  }\n}",
+    "source_type": "function"
+  },
+  {
+    "name": "GitHub",
+    "endpoint": null,
+    "method": null,
+    "description": "Visit CodeRabbit login page",
+    "parameters": {
+      "if required": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "review",
+    "endpoint": null,
+    "method": null,
+    "description": "Click **Install & Authorize** (for new integrations) or **Save** (for existing integrations).7",
+    "parameters": {
+      "optional": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  },
+  {
+    "name": "file",
+    "endpoint": null,
+    "method": null,
+    "description": "[## YAML file (recommended)",
+    "parameters": {
+      "recommended": "string"
+    },
+    "example": null,
+    "source_type": "function"
+  }
+]

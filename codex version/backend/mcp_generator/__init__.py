@@ -1,0 +1,2 @@
+"""MCP generator package."""
+

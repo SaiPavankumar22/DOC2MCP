@@ -1,0 +1,86 @@
+# --- OS / Editor ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+.vscode/
+.idea/
+.fleet/
+.history/
+
+# --- Secrets / env ---
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+
+# --- Logs / temp ---
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+*.pkl
+*.pickle
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+*.egg-info/
+dist/
+build/
+
+.venv/
+venv/
+ENV/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# --- Node / JS ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+.next/
+.nuxt/
+.cache/
+dist/
+build/
+
+# --- Go ---
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# --- MCP / local runtime state ---
+**/.mcp-cache/
+**/.server-cache/
+**/*.sqlite
+**/*.db
+
+# --- Cursor / local agent artifacts (keep repo clean) ---
+.cursor/
+agent-transcripts/
+terminals/
